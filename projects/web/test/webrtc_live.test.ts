@@ -32,6 +32,13 @@ for (const mode of [[], ["--in-page"]]) {
         await buildPage("example/peerpage.wac", dir, ["--grant", "webrtc", ...mode]);
         const at = `http://127.0.0.1:${(http = serve(dir)).port}/`;
         browser = await chromium.launch({ executablePath: CHROMIUM.executablePath, args: ["--no-proxy-server"] });
+        // A browser with none: the offer is answered, saying why, and not left waiting.
+        const without = await browser.newPage();
+        await without.addInitScript(() => { delete (globalThis as { RTCPeerConnection?: unknown }).RTCPeerConnection; });
+        await without.goto(`${at}#dial`, { waitUntil: "load" });
+        await waitInPage(without, `document.getElementById("said")?.textContent.includes("RTCPeerConnection")
+          || ${lines("said")}.some((s) => s.startsWith("offer failed"))`, null, { timeout: 30_000 });
+        await without.close();
         // Each address as it is found, and then one description with all of them in it.
         for (const whole of ["", "-whole"]) {
           const caller = await browser.newPage(), called = await browser.newPage();

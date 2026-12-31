@@ -3208,6 +3208,8 @@ fn serve(scope: &mut v8::PinScope, cap: Cap, op: i32, r: &Req) -> Reply {
             } else {
                 match std::net::TcpStream::connect((address.as_str(), port as u16)) {
                     Ok(sk) => {
+                        // What a program sends goes at once: `OP.ACCEPT` in `packages/platform/host/deno.ts`.
+                        let _ = sk.set_nodelay(true);
                         let mine = sk.local_addr().map(|a| a.port() as i32).unwrap_or(0);
                         let handle = keep_socket(Sock::Stream(sk));
                         Answer::Socket(handle, String::new(), String::new(), mine, FAULT_NONE)
@@ -3267,6 +3269,8 @@ fn serve(scope: &mut v8::PinScope, cap: Cap, op: i32, r: &Req) -> Reply {
                         // The address only, without the port it dialled from — `platform.wac` says
                         // why: the client's own port helps nobody and invites parsing.
                         let peer = who.ip().to_string();
+                        // What a program sends goes at once: `OP.ACCEPT` in `packages/platform/host/deno.ts`.
+                        let _ = stream.set_nodelay(true);
                         let port = stream.local_addr().map(|x| x.port() as i32).unwrap_or(0);
                         // A handle is taken here rather than on the isolate's thread, so the number
                         // is chosen under the same lock the table is.

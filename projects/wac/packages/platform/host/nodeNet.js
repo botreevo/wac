@@ -15,6 +15,8 @@ import * as nodeNetMod from "node:net";
 import * as nodeDgramMod from "node:dgram";
 
 function wrapSock(sock) {
+  // What a program sends goes at once, as in the Deno host: see `OP.ACCEPT` there.
+  sock.setNoDelay(true);
   const queue = [];
   let ended = false;
   let waiting = null;
